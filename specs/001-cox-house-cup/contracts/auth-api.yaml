@@ -1,0 +1,231 @@
+openapi: 3.0.3
+info:
+  title: Cox House Cup - Authentication API
+  description: API endpoints for user authentication and session management using NextAuth
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api/auth
+    description: Development server (NextAuth endpoints)
+  - url: https://housecup.local/api/auth
+    description: Production server (Unraid)
+
+paths:
+  /signin:
+    get:
+      summary: Sign in page
+      description: NextAuth-generated sign in page (can be customized)
+      operationId: getSignIn
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Sign in page HTML
+          content:
+            text/html:
+              schema:
+                type: string
+
+    post:
+      summary: Authenticate user
+      description: |
+        Sign in with username/password credentials.
+        NextAuth Credentials Provider endpoint.
+      operationId: signIn
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                  description: User's username
+                password:
+                  type: string
+                  format: password
+                  description: User's password
+                rememberMe:
+                  type: boolean
+                  default: false
+                  description: Extend session duration to 30 days
+                callbackUrl:
+                  type: string
+                  description: URL to redirect after successful login
+      responses:
+        '200':
+          description: Authentication successful (sets session cookie)
+          headers:
+            Set-Cookie:
+              description: NextAuth session cookie
+              schema:
+                type: string
+                example: "next-auth.session-token=eyJhbGciOiJI...; Path=/; HttpOnly; Secure; SameSite=Lax"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    description: Redirect URL
+                  ok:
+                    type: boolean
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "CredentialsSignin"
+                message: "Invalid username or password"
+
+  /signout:
+    get:
+      summary: Sign out page
+      description: NextAuth sign out confirmation page
+      operationId: getSignOut
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Sign out page HTML
+          content:
+            text/html:
+              schema:
+                type: string
+
+    post:
+      summary: Sign out user
+      description: Invalidates session and clears cookies
+      operationId: signOut
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Sign out successful
+          headers:
+            Set-Cookie:
+              description: Clears session cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    description: Redirect URL (typically sign in page)
+
+  /session:
+    get:
+      summary: Get current session
+      description: |
+        Retrieve current user session information.
+        Returns null if not authenticated.
+      operationId: getSession
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Session retrieved (authenticated or null)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Session'
+                  - type: 'null'
+
+  /csrf:
+    get:
+      summary: Get CSRF token
+      description: Retrieve CSRF token for form submissions (NextAuth requirement)
+      operationId: getCsrfToken
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: CSRF token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  csrfToken:
+                    type: string
+
+  /providers:
+    get:
+      summary: List authentication providers
+      description: Returns configured providers (Credentials only for this app)
+      operationId: getProviders
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credentials:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: "credentials"
+                      name:
+                        type: string
+                        example: "Credentials"
+                      type:
+                        type: string
+                        example: "credentials"
+
+components:
+  schemas:
+    Session:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            username:
+              type: string
+            email:
+              type: string
+              format: email
+            role:
+              type: string
+              enum: [PARENT, CHILD]
+        expires:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp when session expires
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+tags:
+  - name: Authentication
+    description: NextAuth authentication endpoints
+
+externalDocs:
+  description: NextAuth.js Documentation
+  url: https://next-auth.js.org/

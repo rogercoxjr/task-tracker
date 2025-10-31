@@ -1,0 +1,425 @@
+openapi: 3.0.3
+info:
+  title: Cox House Cup - Sprints API
+  description: API endpoints for sprint management (creation, activation, winner determination)
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://housecup.local/api
+    description: Production server (Unraid)
+
+paths:
+  /sprints:
+    get:
+      summary: List sprints
+      description: |
+        Retrieve all sprints (active, upcoming, archived).
+        Includes winner information for completed sprints.
+      operationId: listSprints
+      tags:
+        - Sprints
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filter by sprint status
+          schema:
+            type: string
+            enum: [active, upcoming, archived, all]
+            default: all
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Sprints retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sprints:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Sprint'
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    post:
+      summary: Create a new sprint
+      description: |
+        Parent-only endpoint to create a sprint.
+        Only one sprint can be active at a time (enforced by database constraint).
+      operationId: createSprint
+      tags:
+        - Sprints
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+                - startDate
+                - endDate
+                - prizeTitle
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: Sprint display name (e.g., "October House Cup")
+                startDate:
+                  type: string
+                  format: date-time
+                  description: Competition start date/time
+                endDate:
+                  type: string
+                  format: date-time
+                  description: Competition end date/time (max 90 days from start)
+                prizeTitle:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: Prize name (e.g., "50 Robux Gift Card")
+                prizeDescription:
+                  type: string
+                  maxLength: 500
+                  description: Optional prize details
+                prizeImage:
+                  type: string
+                  format: binary
+                  description: Prize graphic (max 5MB)
+      responses:
+        '201':
+          description: Sprint created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sprint:
+                    $ref: '#/components/schemas/Sprint'
+                  message:
+                    type: string
+                    example: "Sprint created successfully. Will activate on start date."
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          description: Another sprint is already active
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Conflict"
+                message: "Cannot create sprint. Another sprint is already active."
+
+  /sprints/{sprintId}:
+    get:
+      summary: Get sprint details
+      description: Retrieve detailed information about a specific sprint
+      operationId: getSprint
+      tags:
+        - Sprints
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Sprint found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDetail'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+    patch:
+      summary: Update sprint
+      description: |
+        Parent-only endpoint to modify sprint details.
+        Cannot change start/end dates once sprint is active.
+      operationId: updateSprint
+      tags:
+        - Sprints
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                prizeTitle:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                prizeDescription:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Sprint updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sprint:
+                    $ref: '#/components/schemas/Sprint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Cannot modify active sprint dates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete a sprint
+      description: |
+        Parent-only endpoint to delete an upcoming sprint.
+        Cannot delete active or archived sprints.
+      operationId: deleteSprint
+      tags:
+        - Sprints
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Sprint deleted successfully
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Cannot delete active or archived sprint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /sprints/active:
+    get:
+      summary: Get currently active sprint
+      description: Returns the active sprint or 404 if none active
+      operationId: getActiveSprint
+      tags:
+        - Sprints
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Active sprint found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SprintDetail'
+        '404':
+          description: No active sprint
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "NotFound"
+                message: "No active sprint found"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: next-auth.session-token
+
+  schemas:
+    Sprint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        prizeTitle:
+          type: string
+        prizeDescription:
+          type: string
+          nullable: true
+        prizeImageUrl:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+        archived:
+          type: boolean
+        winnerId:
+          type: string
+          format: uuid
+          nullable: true
+        winnerName:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        daysRemaining:
+          type: integer
+          description: Days until sprint ends (0 if ended, null if not started)
+          nullable: true
+        hoursRemaining:
+          type: integer
+          description: Hours remaining within final day
+          nullable: true
+
+    SprintDetail:
+      allOf:
+        - $ref: '#/components/schemas/Sprint'
+        - type: object
+          properties:
+            totalTasks:
+              type: integer
+              description: Total tasks created during sprint
+            totalPointsAwarded:
+              type: integer
+              description: Total points earned by all children
+            participants:
+              type: array
+              items:
+                type: object
+                properties:
+                  userId:
+                    type: string
+                    format: uuid
+                  username:
+                    type: string
+                  points:
+                    type: integer
+                  tasksCompleted:
+                    type: integer
+                  rank:
+                    type: integer
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+
+  responses:
+    UnauthorizedError:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Unauthorized"
+            message: "You must be logged in to access this resource"
+
+    ForbiddenError:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Forbidden"
+            message: "Only parents can manage sprints"
+
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "NotFound"
+            message: "Sprint not found"
+
+    ValidationError:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "ValidationError"
+            message: "Request validation failed"
+            details:
+              endDate: "End date must be after start date and within 90 days"

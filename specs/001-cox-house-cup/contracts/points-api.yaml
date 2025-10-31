@@ -1,0 +1,369 @@
+openapi: 3.0.3
+info:
+  title: Cox House Cup - Points & Leaderboard API
+  description: API endpoints for points management, leaderboard, and points history
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://housecup.local/api
+    description: Production server (Unraid)
+
+paths:
+  /points:
+    get:
+      summary: Get points for users
+      description: |
+        Parents can view points for all children.
+        Children can view only their own points.
+        Returns current sprint points and total historical points.
+      operationId: getPoints
+      tags:
+        - Points
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: userId
+          in: query
+          description: Filter by specific user ID (parent-only)
+          schema:
+            type: string
+            format: uuid
+        - name: sprintId
+          in: query
+          description: Filter by specific sprint (defaults to active sprint)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Points retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        userId:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                        currentSprintPoints:
+                          type: integer
+                        totalHistoricalPoints:
+                          type: integer
+                        rank:
+                          type: integer
+                          description: Current position in leaderboard (1-based)
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    post:
+      summary: Award or adjust points
+      description: |
+        Parent-only endpoint for manual point adjustments.
+        Typical use cases: bonus rewards, corrections, penalties.
+      operationId: adjustPoints
+      tags:
+        - Points
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userId
+                - points
+                - reason
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  description: Child receiving the points
+                points:
+                  type: integer
+                  description: Points to award (positive) or deduct (negative)
+                reason:
+                  type: string
+                  enum: [MANUAL_ADJUSTMENT, SPRINT_BONUS, PENALTY]
+                notes:
+                  type: string
+                  maxLength: 500
+                  description: Required explanation for the adjustment
+      responses:
+        '201':
+          description: Points adjusted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pointsLog:
+                    $ref: '#/components/schemas/PointsLog'
+                  updatedPoints:
+                    type: object
+                    properties:
+                      currentSprintPoints:
+                        type: integer
+                      totalHistoricalPoints:
+                        type: integer
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /points/history:
+    get:
+      summary: Get points transaction history
+      description: |
+        Retrieve detailed log of all point awards and deductions.
+        Parents can view all users, children can view only their own history.
+      operationId: getPointsHistory
+      tags:
+        - Points
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: userId
+          in: query
+          description: Filter by user ID
+          schema:
+            type: string
+            format: uuid
+        - name: sprintId
+          in: query
+          description: Filter by sprint ID
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Points history retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PointsLog'
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /leaderboard:
+    get:
+      summary: Get current sprint leaderboard
+      description: |
+        Returns ranked list of all children sorted by current sprint points.
+        Includes sprint information and prize details.
+      operationId: getLeaderboard
+      tags:
+        - Leaderboard
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: sprintId
+          in: query
+          description: Specific sprint ID (defaults to active sprint)
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Leaderboard retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sprint:
+                    $ref: '#/components/schemas/Sprint'
+                  leaderboard:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rank:
+                          type: integer
+                          description: Position (1-based, ties have same rank)
+                        userId:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                        points:
+                          type: integer
+                        tasksCompleted:
+                          type: integer
+                        gapToNext:
+                          type: integer
+                          description: Points difference to next higher rank
+                          nullable: true
+                  lastUpdated:
+                    type: string
+                    format: date-time
+        '404':
+          description: No active sprint found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "NotFound"
+                message: "No active sprint found. Leaderboard unavailable."
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: next-auth.session-token
+
+  schemas:
+    PointsLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+        taskTitle:
+          type: string
+          nullable: true
+        sprintId:
+          type: string
+          format: uuid
+          nullable: true
+        points:
+          type: integer
+        reason:
+          type: string
+          enum: [TASK_COMPLETION, MANUAL_ADJUSTMENT, SPRINT_BONUS, PENALTY]
+        notes:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        awardedById:
+          type: string
+          format: uuid
+        awardedByName:
+          type: string
+
+    Sprint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        prizeTitle:
+          type: string
+        prizeDescription:
+          type: string
+          nullable: true
+        prizeImageUrl:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+        daysRemaining:
+          type: integer
+          description: Days until sprint ends (0 if ended)
+        hoursRemaining:
+          type: integer
+          description: Hours remaining within the final day
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+
+  responses:
+    UnauthorizedError:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Unauthorized"
+            message: "You must be logged in to access this resource"
+
+    ForbiddenError:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Forbidden"
+            message: "You do not have permission to perform this action"
+
+    ValidationError:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "ValidationError"
+            message: "Request validation failed"

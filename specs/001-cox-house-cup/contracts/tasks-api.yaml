@@ -1,0 +1,488 @@
+openapi: 3.0.3
+info:
+  title: Cox House Cup - Tasks API
+  description: API endpoints for task management (creation, claiming, completion, approval)
+  version: 1.0.0
+  contact:
+    name: Cox House Cup Development Team
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://housecup.local/api
+    description: Production server (Unraid)
+
+paths:
+  /tasks:
+    get:
+      summary: List tasks with filtering
+      description: Retrieve tasks filtered by status, assignee, or sprint. Parents see all tasks, children see only their own.
+      operationId: listTasks
+      tags:
+        - Tasks
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filter by task status
+          schema:
+            type: string
+            enum: [SUGGESTED, OPEN, IN_PROGRESS, PENDING_REVIEW, COMPLETED, REJECTED]
+        - name: assignedToId
+          in: query
+          description: Filter by assigned user ID (parent-only)
+          schema:
+            type: string
+            format: uuid
+        - name: sprintId
+          in: query
+          description: Filter by sprint ID
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: Maximum number of tasks to return
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          description: Pagination offset
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+                  total:
+                    type: integer
+                    description: Total count of matching tasks
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    post:
+      summary: Create a new task
+      description: |
+        Children create task suggestions (SUGGESTED status).
+        Parents create tasks directly (OPEN status with assigned points).
+      operationId: createTask
+      tags:
+        - Tasks
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: Task name
+                description:
+                  type: string
+                  maxLength: 500
+                  description: Detailed instructions
+                points:
+                  type: integer
+                  minimum: 0
+                  description: Point value (parent-only, ignored for children)
+                assignedToId:
+                  type: string
+                  format: uuid
+                  description: Assign to specific child (parent-only)
+                sharedTask:
+                  type: boolean
+                  default: false
+                  description: Allow multiple children to claim (parent-only)
+                photo:
+                  type: string
+                  format: binary
+                  description: Optional photo attachment (max 5MB)
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+                  message:
+                    type: string
+                    example: "Task suggestion submitted. Parents will be notified for approval."
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '413':
+          description: File too large (max 5MB)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /tasks/{taskId}:
+    get:
+      summary: Get task details
+      description: Retrieve detailed information about a specific task
+      operationId: getTask
+      tags:
+        - Tasks
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    patch:
+      summary: Update task status
+      description: |
+        Allowed transitions based on role:
+        - Child: IN_PROGRESS → PENDING_REVIEW (mark complete)
+        - Child: IN_PROGRESS → OPEN (unclaim)
+        - Parent: SUGGESTED → OPEN (approve)
+        - Parent: SUGGESTED → REJECTED (reject suggestion)
+        - Parent: PENDING_REVIEW → COMPLETED (approve completion)
+        - Parent: PENDING_REVIEW → IN_PROGRESS (reject completion)
+      operationId: updateTask
+      tags:
+        - Tasks
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - action
+              properties:
+                action:
+                  type: string
+                  enum: [claim, unclaim, complete, approve, reject, approve_completion, reject_completion]
+                points:
+                  type: integer
+                  minimum: 0
+                  description: Required when action=approve (parent assigns point value)
+                notes:
+                  type: string
+                  maxLength: 500
+                  description: Optional notes for audit log
+      responses:
+        '200':
+          description: Task status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+                  message:
+                    type: string
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          description: Invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete a task (soft delete)
+      description: Parent-only. Marks task as deleted (sets deletedAt timestamp)
+      operationId: deleteTask
+      tags:
+        - Tasks
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Task deleted successfully
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /tasks/{taskId}/logs:
+    get:
+      summary: Get task audit log
+      description: Retrieve chronological history of all actions on a task
+      operationId: getTaskLogs
+      tags:
+        - Tasks
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task logs retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TaskLog'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: next-auth.session-token
+      description: NextAuth session cookie
+
+  schemas:
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [SUGGESTED, OPEN, IN_PROGRESS, PENDING_REVIEW, COMPLETED, REJECTED]
+        points:
+          type: integer
+        sharedTask:
+          type: boolean
+        createdById:
+          type: string
+          format: uuid
+        approvedById:
+          type: string
+          format: uuid
+          nullable: true
+        assignedToId:
+          type: string
+          format: uuid
+          nullable: true
+        sprintId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        approvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        claimedAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    TaskDetail:
+      allOf:
+        - $ref: '#/components/schemas/Task'
+        - type: object
+          properties:
+            createdBy:
+              $ref: '#/components/schemas/UserSummary'
+            approvedBy:
+              $ref: '#/components/schemas/UserSummary'
+            assignedTo:
+              $ref: '#/components/schemas/UserSummary'
+            sprint:
+              $ref: '#/components/schemas/SprintSummary'
+
+    TaskLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        action:
+          type: string
+          enum: [SUGGESTED, APPROVED, REJECTED, CLAIMED, UNCLAIMED, COMPLETED, INSPECTED_APPROVED, INSPECTED_REJECTED, POINTS_ADJUSTED]
+        notes:
+          type: string
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        role:
+          type: string
+          enum: [PARENT, CHILD]
+
+    SprintSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prizeTitle:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+
+  responses:
+    UnauthorizedError:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Unauthorized"
+            message: "You must be logged in to access this resource"
+
+    ForbiddenError:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Forbidden"
+            message: "You do not have permission to perform this action"
+
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "NotFound"
+            message: "The requested resource was not found"
+
+    ValidationError:
+      description: Invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "ValidationError"
+            message: "Request validation failed"
+            details:
+              title: "Title is required and must be 1-100 characters"

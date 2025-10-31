@@ -1,0 +1,311 @@
+openapi: 3.0.3
+info:
+  title: Cox House Cup - Email Notification API
+  description: API endpoints for email-based approval workflow with signed action tokens
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://housecup.local/api
+    description: Production server (Unraid)
+
+paths:
+  /email/approve:
+    get:
+      summary: Approve action via email link
+      description: |
+        One-click approval endpoint for email workflows.
+        Handles both task approvals and completion approvals.
+        Uses signed JWT token for security.
+      operationId: emailApprove
+      tags:
+        - Email Actions
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Signed JWT token containing action details
+          schema:
+            type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        - name: points
+          in: query
+          description: Point value (required for task suggestion approvals)
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Action processed successfully (redirects to confirmation page)
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML confirmation page
+              example: |
+                <!DOCTYPE html>
+                <html>
+                  <head><title>Task Approved</title></head>
+                  <body>
+                    <h1>✓ Task Approved</h1>
+                    <p>The task "Clean garage" has been approved with 50 points.</p>
+                    <p>The child has been notified and can now claim the task.</p>
+                    <a href="https://housecup.local/dashboard">View Dashboard</a>
+                  </body>
+                </html>
+        '400':
+          description: Invalid or expired token
+          content:
+            text/html:
+              schema:
+                type: string
+              example: |
+                <!DOCTYPE html>
+                <html>
+                  <head><title>Error</title></head>
+                  <body>
+                    <h1>Invalid Link</h1>
+                    <p>This approval link is invalid or has expired.</p>
+                    <p>Please log in to the app to approve manually.</p>
+                  </body>
+                </html>
+        '409':
+          description: Action already processed (idempotent)
+          content:
+            text/html:
+              schema:
+                type: string
+              example: |
+                <!DOCTYPE html>
+                <html>
+                  <head><title>Already Processed</title></head>
+                  <body>
+                    <h1>Already Approved</h1>
+                    <p>This task was already approved.</p>
+                  </body>
+                </html>
+
+  /email/reject:
+    get:
+      summary: Reject action via email link
+      description: |
+        One-click rejection endpoint for email workflows.
+        Handles both task rejections and completion rejections.
+      operationId: emailReject
+      tags:
+        - Email Actions
+      parameters:
+        - name: token
+          in: query
+          required: true
+          description: Signed JWT token containing action details
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rejection processed successfully
+          content:
+            text/html:
+              schema:
+                type: string
+              example: |
+                <!DOCTYPE html>
+                <html>
+                  <head><title>Task Rejected</title></head>
+                  <body>
+                    <h1>✗ Task Rejected</h1>
+                    <p>The task suggestion has been rejected.</p>
+                    <p>The child has been notified.</p>
+                  </body>
+                </html>
+        '400':
+          $ref: '#/components/responses/InvalidTokenError'
+        '409':
+          $ref: '#/components/responses/AlreadyProcessedError'
+
+  /email/test:
+    post:
+      summary: Send test email (development only)
+      description: |
+        Development endpoint to manually trigger email notifications for testing.
+        Disabled in production.
+      operationId: sendTestEmail
+      tags:
+        - Email Actions
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - recipientId
+              properties:
+                type:
+                  type: string
+                  enum: [TASK_SUGGESTED, TASK_APPROVED, TASK_REJECTED, TASK_COMPLETED, COMPLETION_APPROVED, COMPLETION_REJECTED, SPRINT_STARTED, SPRINT_ENDING_SOON, SPRINT_WINNER]
+                recipientId:
+                  type: string
+                  format: uuid
+                taskId:
+                  type: string
+                  format: uuid
+                  description: Required for task-related emails
+                sprintId:
+                  type: string
+                  format: uuid
+                  description: Required for sprint-related emails
+      responses:
+        '200':
+          description: Test email sent successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  mailhogUrl:
+                    type: string
+                    description: Link to view email in MailHog UI
+                  notification:
+                    $ref: '#/components/schemas/Notification'
+        '403':
+          description: Test emails disabled in production
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Forbidden"
+                message: "Test emails are only available in development mode"
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: next-auth.session-token
+
+  schemas:
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipientId:
+          type: string
+          format: uuid
+        recipientEmail:
+          type: string
+          format: email
+        type:
+          type: string
+          enum: [TASK_SUGGESTED, TASK_APPROVED, TASK_REJECTED, TASK_COMPLETED, COMPLETION_APPROVED, COMPLETION_REJECTED, SPRINT_STARTED, SPRINT_ENDING_SOON, SPRINT_WINNER]
+        subject:
+          type: string
+        body:
+          type: string
+          description: HTML email body
+        actionToken:
+          type: string
+          nullable: true
+          description: Signed JWT for email actions
+        actionType:
+          type: string
+          enum: [APPROVE_TASK, REJECT_TASK, APPROVE_COMPLETION, REJECT_COMPLETION]
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    TokenPayload:
+      type: object
+      description: JWT token payload structure for email actions
+      properties:
+        notificationId:
+          type: string
+          format: uuid
+          description: Notification ID for idempotency
+        userId:
+          type: string
+          format: uuid
+          description: Parent user ID performing the action
+        action:
+          type: string
+          enum: [APPROVE_TASK, REJECT_TASK, APPROVE_COMPLETION, REJECT_COMPLETION]
+        taskId:
+          type: string
+          format: uuid
+          description: Associated task ID
+        exp:
+          type: integer
+          description: Unix timestamp expiration (7-14 days typical)
+        iat:
+          type: integer
+          description: Unix timestamp issued at
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+
+  responses:
+    InvalidTokenError:
+      description: Token is invalid or expired
+      content:
+        text/html:
+          schema:
+            type: string
+          example: |
+            <!DOCTYPE html>
+            <html>
+              <head><title>Invalid Link</title></head>
+              <body>
+                <h1>Invalid or Expired Link</h1>
+                <p>This approval link is no longer valid.</p>
+                <p>Possible reasons:</p>
+                <ul>
+                  <li>The link has expired (links are valid for 7 days)</li>
+                  <li>The link was tampered with</li>
+                  <li>The task has already been processed</li>
+                </ul>
+                <a href="https://housecup.local/login">Log in to approve manually</a>
+              </body>
+            </html>
+
+    AlreadyProcessedError:
+      description: Action already completed (idempotent response)
+      content:
+        text/html:
+          schema:
+            type: string
+          example: |
+            <!DOCTYPE html>
+            <html>
+              <head><title>Already Processed</title></head>
+              <body>
+                <h1>Already Processed</h1>
+                <p>This action has already been completed.</p>
+                <a href="https://housecup.local/dashboard">View Dashboard</a>
+              </body>
+            </html>
+
+tags:
+  - name: Email Actions
+    description: Email-based approval workflow endpoints with signed tokens
