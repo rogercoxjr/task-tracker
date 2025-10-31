@@ -1,0 +1,231 @@
+// Cox House Cup - Prisma Schema
+// Gamified family chore tracking with sprint-based competition
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserRole {
+  PARENT
+  CHILD
+}
+
+enum TaskStatus {
+  SUGGESTED         // Child proposed task, awaiting parent approval
+  OPEN             // Parent approved, available for claiming
+  IN_PROGRESS      // Child claimed and working on task
+  PENDING_REVIEW   // Child marked complete, awaiting parent inspection
+  COMPLETED        // Parent approved completion, points awarded
+  REJECTED         // Parent rejected suggestion or completion
+}
+
+enum TaskLogAction {
+  SUGGESTED
+  APPROVED
+  REJECTED
+  CLAIMED
+  UNCLAIMED
+  COMPLETED
+  INSPECTED_APPROVED
+  INSPECTED_REJECTED
+  POINTS_ADJUSTED
+}
+
+enum PointsReason {
+  TASK_COMPLETION
+  MANUAL_ADJUSTMENT
+  SPRINT_BONUS
+  PENALTY
+}
+
+enum NotificationType {
+  TASK_SUGGESTED
+  TASK_APPROVED
+  TASK_REJECTED
+  TASK_COMPLETED
+  COMPLETION_APPROVED
+  COMPLETION_REJECTED
+  SPRINT_STARTED
+  SPRINT_ENDING_SOON
+  SPRINT_WINNER
+}
+
+enum ActionType {
+  APPROVE_TASK
+  REJECT_TASK
+  APPROVE_COMPLETION
+  REJECT_COMPLETION
+}
+
+// ============================================================================
+// MODELS
+// ============================================================================
+
+model User {
+  id                    String         @id @default(uuid())
+  username              String         @unique @db.VarChar(50)
+  email                 String         @unique @db.VarChar(255)
+  passwordHash          String         @db.VarChar(60)
+  role                  UserRole
+  totalHistoricalPoints Int            @default(0)
+  currentSprintPoints   Int            @default(0)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  // Relationships
+  createdTasks          Task[]         @relation("TaskCreator")
+  assignedTasks         Task[]         @relation("TaskAssignee")
+  approvedTasks         Task[]         @relation("TaskApprover")
+  taskLogs              TaskLog[]
+  pointsReceived        PointsLog[]    @relation("PointsRecipient")
+  pointsAwarded         PointsLog[]    @relation("PointsAwarded")
+  wonSprints            Sprint[]       @relation("SprintWinner")
+  createdSprints        Sprint[]       @relation("SprintCreator")
+  notifications         Notification[]
+
+  @@index([email])
+  @@index([username])
+  @@map("users")
+}
+
+model Task {
+  id            String       @id @default(uuid())
+  title         String       @db.VarChar(100)
+  description   String?      @db.VarChar(500)
+  photoUrl      String?
+  status        TaskStatus
+  points        Int
+  sharedTask    Boolean      @default(false)
+
+  createdById   String
+  createdBy     User         @relation("TaskCreator", fields: [createdById], references: [id])
+
+  approvedById  String?
+  approvedBy    User?        @relation("TaskApprover", fields: [approvedById], references: [id])
+
+  assignedToId  String?
+  assignedTo    User?        @relation("TaskAssignee", fields: [assignedToId], references: [id])
+
+  sprintId      String?
+  sprint        Sprint?      @relation(fields: [sprintId], references: [id])
+
+  createdAt     DateTime     @default(now())
+  approvedAt    DateTime?
+  claimedAt     DateTime?
+  completedAt   DateTime?
+  reviewedAt    DateTime?
+  deletedAt     DateTime?
+
+  // Relationships
+  logs          TaskLog[]
+  pointsLogs    PointsLog[]
+
+  @@index([status])
+  @@index([assignedToId])
+  @@index([sprintId])
+  @@index([createdAt])
+  @@map("tasks")
+}
+
+model Sprint {
+  id                String      @id @default(uuid())
+  name              String      @db.VarChar(100)
+  startDate         DateTime
+  endDate           DateTime
+  prizeTitle        String      @db.VarChar(100)
+  prizeDescription  String?     @db.VarChar(500)
+  prizeImageUrl     String?
+  active            Boolean     @default(false)
+  archived          Boolean     @default(false)
+
+  winnerId          String?
+  winner            User?       @relation("SprintWinner", fields: [winnerId], references: [id])
+
+  createdById       String
+  createdBy         User        @relation("SprintCreator", fields: [createdById], references: [id])
+
+  createdAt         DateTime    @default(now())
+
+  // Relationships
+  tasks             Task[]
+  pointsLogs        PointsLog[]
+
+  @@index([active])
+  @@index([startDate])
+  @@index([endDate])
+  @@map("sprints")
+}
+
+model TaskLog {
+  id        String         @id @default(uuid())
+  taskId    String
+  task      Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User           @relation(fields: [userId], references: [id])
+
+  action    TaskLogAction
+  notes     String?        @db.VarChar(500)
+  timestamp DateTime       @default(now())
+
+  @@index([taskId])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("task_logs")
+}
+
+model PointsLog {
+  id          String        @id @default(uuid())
+
+  userId      String
+  user        User          @relation("PointsRecipient", fields: [userId], references: [id])
+
+  taskId      String?
+  task        Task?         @relation(fields: [taskId], references: [id])
+
+  sprintId    String?
+  sprint      Sprint?       @relation(fields: [sprintId], references: [id])
+
+  points      Int
+  reason      PointsReason
+  notes       String?       @db.VarChar(500)
+  timestamp   DateTime      @default(now())
+
+  awardedById String
+  awardedBy   User          @relation("PointsAwarded", fields: [awardedById], references: [id])
+
+  @@index([userId])
+  @@index([sprintId])
+  @@index([timestamp])
+  @@map("points_logs")
+}
+
+model Notification {
+  id           String            @id @default(uuid())
+
+  recipientId  String
+  recipient    User              @relation(fields: [recipientId], references: [id])
+
+  type         NotificationType
+  subject      String            @db.VarChar(200)
+  body         String            @db.Text
+  actionToken  String?
+  actionType   ActionType?
+  actionData   Json?
+  sentAt       DateTime          @default(now())
+  readAt       DateTime?
+  expiresAt    DateTime?
+
+  @@index([recipientId])
+  @@index([sentAt])
+  @@map("notifications")
+}

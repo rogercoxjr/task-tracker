@@ -6,6 +6,9 @@ node_modules/
 # Testing
 coverage/
 .nyc_output/
+test-results/
+playwright-report/
+blob-report/
 
 # Next.js
 .next/
@@ -25,6 +28,8 @@ lerna-debug.log*
 .env*.local
 .env.development
 .env.production
+.specify/
+.vercel/
 
 # IDE
 .vscode/
@@ -40,9 +45,24 @@ next-env.d.ts
 
 # Prisma
 prisma/.env
+prisma/dev.db
+prisma/dev.db-journal
 
 # Docker
 docker-compose.override.yml
 
 # Uploads
 public/uploads/
+
+/app/generated/prisma
+
+# Temporary files
+.cleanup_files.txt
+*.tmp
+*_backup.*
+*_old.*
+
+# Project-specific
+docs/archive/duplicates/
+.eslintcache
+yarn.lock

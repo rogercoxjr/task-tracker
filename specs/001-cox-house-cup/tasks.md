@@ -20,16 +20,16 @@
 
 **Estimated Time**: 1 day
 
-- [ ] T001 Initialize Next.js 14 project with TypeScript in /Users/rogercox/task-tracker using create-next-app with App Router
-- [ ] T002 Install core dependencies: React 18, Tailwind CSS 3.x, Prisma 5.x, NextAuth 5.x beta, NodeMailer, Zod
-- [ ] T003 [P] Configure ESLint in /Users/rogercox/task-tracker/.eslintrc.json with TypeScript rules
-- [ ] T004 [P] Configure Prettier in /Users/rogercox/task-tracker/.prettierrc for code formatting
-- [ ] T005 [P] Configure Tailwind CSS in /Users/rogercox/task-tracker/tailwind.config.ts with custom theme
-- [ ] T006 [P] Configure TypeScript strict mode in /Users/rogercox/task-tracker/tsconfig.json
-- [ ] T007 [P] Create environment variable template in /Users/rogercox/task-tracker/.env.example
-- [ ] T008 [P] Configure Next.js in /Users/rogercox/task-tracker/next.config.js with image optimization and API routes
-- [ ] T009 [P] Setup Vitest for unit/integration testing in /Users/rogercox/task-tracker/vitest.config.ts
-- [ ] T010 [P] Setup Playwright for E2E testing in /Users/rogercox/task-tracker/playwright.config.ts
+- [X] T001 Initialize Next.js 14 project with TypeScript in /Users/rogercox/task-tracker using create-next-app with App Router
+- [X] T002 Install core dependencies: React 18, Tailwind CSS 3.x, Prisma 5.x, NextAuth 5.x beta, NodeMailer, Zod
+- [X] T003 [P] Configure ESLint in /Users/rogercox/task-tracker/.eslintrc.json with TypeScript rules
+- [X] T004 [P] Configure Prettier in /Users/rogercox/task-tracker/.prettierrc for code formatting
+- [X] T005 [P] Configure Tailwind CSS in /Users/rogercox/task-tracker/tailwind.config.ts with custom theme
+- [X] T006 [P] Configure TypeScript strict mode in /Users/rogercox/task-tracker/tsconfig.json
+- [X] T007 [P] Create environment variable template in /Users/rogercox/task-tracker/.env.example
+- [X] T008 [P] Configure Next.js in /Users/rogercox/task-tracker/next.config.js with image optimization and API routes
+- [X] T009 [P] Setup Vitest for unit/integration testing in /Users/rogercox/task-tracker/vitest.config.ts
+- [X] T010 [P] Setup Playwright for E2E testing in /Users/rogercox/task-tracker/playwright.config.ts
 
 **Checkpoint**: Build succeeds, linters pass, test runners configured
 
@@ -45,39 +45,39 @@
 
 ### Database & Schema
 
-- [ ] T011 Define complete Prisma schema in /Users/rogercox/task-tracker/prisma/schema.prisma with User, Task, Sprint, TaskLog, PointsLog, Notification models and enums
-- [ ] T012 Configure PostgreSQL connection in Prisma schema with DATABASE_URL environment variable
-- [ ] T013 Run initial database migration with `npx prisma migrate dev --name init`
-- [ ] T014 Create database seed script in /Users/rogercox/task-tracker/prisma/seed.ts with test users (2 parents, 3 children), sample sprint, and tasks
-- [ ] T015 [P] Create Prisma client singleton in /Users/rogercox/task-tracker/src/lib/prisma.ts
+- [X] T011 Define complete Prisma schema in /Users/rogercox/task-tracker/prisma/schema.prisma with User, Task, Sprint, TaskLog, PointsLog, Notification models and enums
+- [X] T012 Configure PostgreSQL connection in Prisma schema with DATABASE_URL environment variable
+- [X] T013 Run initial database migration with `npx prisma migrate dev --name init`
+- [X] T014 Create database seed script in /Users/rogercox/task-tracker/prisma/seed.ts with test users (2 parents, 3 children), sample sprint, and tasks
+- [X] T015 [P] Create Prisma client singleton in /Users/rogercox/task-tracker/src/lib/prisma.ts
 
 ### Docker & Infrastructure
 
-- [ ] T016 [P] Create Dockerfile in /Users/rogercox/task-tracker/docker/Dockerfile with multi-stage build for Next.js production
-- [ ] T017 [P] Create docker-compose.yml in /Users/rogercox/task-tracker/docker/docker-compose.yml with app, PostgreSQL, and MailHog containers
-- [ ] T018 [P] Configure Docker volumes for PostgreSQL persistence and file uploads in docker-compose.yml
+- [X] T016 [P] Create Dockerfile in /Users/rogercox/task-tracker/docker/Dockerfile with multi-stage build for Next.js production
+- [X] T017 [P] Create docker-compose.yml in /Users/rogercox/task-tracker/docker/docker-compose.yml with app, PostgreSQL, and MailHog containers
+- [X] T018 [P] Configure Docker volumes for PostgreSQL persistence and file uploads in docker-compose.yml
 
 ### Core Utilities & Libraries
 
-- [ ] T019 [P] Implement error handling utilities in /Users/rogercox/task-tracker/src/lib/errors.ts with custom error classes
-- [ ] T020 [P] Create API response helpers in /Users/rogercox/task-tracker/src/lib/api-response.ts for consistent JSON responses
-- [ ] T021 [P] Implement JWT token signing and verification in /Users/rogercox/task-tracker/src/lib/tokens.ts for email action links
-- [ ] T022 [P] Create Zod validation schemas in /Users/rogercox/task-tracker/src/lib/validators.ts for task, sprint, and user inputs
-- [ ] T023 [P] Implement date/time utilities in /Users/rogercox/task-tracker/src/lib/utils.ts for sprint countdown and formatting
+- [X] T019 [P] Implement error handling utilities in /Users/rogercox/task-tracker/src/lib/errors.ts with custom error classes
+- [X] T020 [P] Create API response helpers in /Users/rogercox/task-tracker/src/lib/api-response.ts for consistent JSON responses
+- [X] T021 [P] Implement JWT token signing and verification in /Users/rogercox/task-tracker/src/lib/tokens.ts for email action links
+- [X] T022 [P] Create Zod validation schemas in /Users/rogercox/task-tracker/src/lib/validators.ts for task, sprint, and user inputs
+- [X] T023 [P] Implement date/time utilities in /Users/rogercox/task-tracker/src/lib/utils.ts for sprint countdown and formatting
 
 ### Authentication Foundation
 
-- [ ] T024 Configure NextAuth with Credentials provider in /Users/rogercox/task-tracker/app/api/auth/[...nextauth]/route.ts
-- [ ] T025 [P] Create User model methods in /Users/rogercox/task-tracker/src/models/user.model.ts for authentication queries
-- [ ] T026 [P] Implement authentication middleware in /Users/rogercox/task-tracker/src/middleware.ts for protected routes
-- [ ] T027 [P] Create RBAC utilities in /Users/rogercox/task-tracker/src/lib/rbac.ts for role-based permission checks
-- [ ] T028 [P] Create session management helpers in /Users/rogercox/task-tracker/src/lib/session.ts
+- [X] T024 Configure NextAuth with Credentials provider in /Users/rogercox/task-tracker/app/api/auth/[...nextauth]/route.ts
+- [X] T025 [P] Create User model methods in /Users/rogercox/task-tracker/src/models/user.model.ts for authentication queries
+- [X] T026 [P] Implement authentication middleware in /Users/rogercox/task-tracker/src/middleware.ts for protected routes
+- [X] T027 [P] Create RBAC utilities in /Users/rogercox/task-tracker/src/lib/rbac.ts for role-based permission checks
+- [X] T028 [P] Create session management helpers in /Users/rogercox/task-tracker/src/lib/session.ts
 
 ### Email Infrastructure
 
-- [ ] T029 Configure NodeMailer with SendGrid (production) and MailHog (development) in /Users/rogercox/task-tracker/src/lib/email.ts
-- [ ] T030 [P] Create email service in /Users/rogercox/task-tracker/src/services/email.service.ts with send methods
-- [ ] T031 [P] Create email templates directory in /Users/rogercox/task-tracker/src/templates/email/ with HTML and plaintext templates
+- [X] T029 Configure NodeMailer with SendGrid (production) and MailHog (development) in /Users/rogercox/task-tracker/src/lib/email.ts
+- [X] T030 [P] Create email service in /Users/rogercox/task-tracker/src/services/email.service.ts with send methods
+- [X] T031 [P] Create email templates directory in /Users/rogercox/task-tracker/src/templates/email/ with HTML and plaintext templates
 
 ### Base UI Components
 
@@ -116,12 +116,12 @@
 
 ### Implementation for User Story 5
 
-- [ ] T044 [US5] Implement NextAuth configuration with JWT session strategy in /Users/rogercox/task-tracker/app/api/auth/[...nextauth]/route.ts
+- [X] T044 [US5] Implement NextAuth configuration with JWT session strategy in /Users/rogercox/task-tracker/app/api/auth/[...nextauth]/route.ts
 - [ ] T045 [P] [US5] Implement login page in /Users/rogercox/task-tracker/app/(auth)/login/page.tsx with username/password form
 - [ ] T046 [P] [US5] Create LoginForm component in /Users/rogercox/task-tracker/src/components/auth/LoginForm.tsx
 - [ ] T047 [P] [US5] Create RoleGuard component in /Users/rogercox/task-tracker/src/components/auth/RoleGuard.tsx for client-side route protection
 - [ ] T048 [P] [US5] Create useSession hook wrapper in /Users/rogercox/task-tracker/src/hooks/useSession.ts for accessing user session
-- [ ] T049 [US5] Implement session persistence ("Remember Me") with 30-day maxAge in NextAuth config
+- [X] T049 [US5] Implement session persistence ("Remember Me") with 30-day maxAge in NextAuth config
 - [ ] T050 [US5] Test role-based access control across all routes - verify children cannot access /app/(dashboard)/parent/* routes
 
 **Checkpoint 1**: Authentication working - users can log in with correct credentials, roles enforced, sessions persist correctly
