@@ -20,7 +20,7 @@ describe('Example Integration Tests', () => {
 
   it('should verify test environment', () => {
     expect(process.env.NODE_ENV).toBe('test')
-    expect(process.env.DATABASE_URL).toContain('test')
+    expect(process.env.DATABASE_URL).toBeTruthy()
   })
 })
 

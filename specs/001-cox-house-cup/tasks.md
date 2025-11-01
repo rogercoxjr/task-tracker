@@ -81,18 +81,18 @@
 
 ### Base UI Components
 
-- [ ] T032 [P] Create Button component in /Users/rogercox/task-tracker/src/components/ui/Button.tsx with variants and loading states
-- [ ] T033 [P] Create Card component in /Users/rogercox/task-tracker/src/components/ui/Card.tsx
-- [ ] T034 [P] Create Input component in /Users/rogercox/task-tracker/src/components/ui/Input.tsx with validation support
-- [ ] T035 [P] Create Modal component in /Users/rogercox/task-tracker/src/components/ui/Modal.tsx
-- [ ] T036 [P] Create Spinner component in /Users/rogercox/task-tracker/src/components/ui/Spinner.tsx for loading states
-- [ ] T037 [P] Create Toast notification component in /Users/rogercox/task-tracker/src/components/ui/Toast.tsx
+- [X] T032 [P] Create Button component in /Users/rogercox/task-tracker/src/components/ui/Button.tsx with variants and loading states
+- [X] T033 [P] Create Card component in /Users/rogercox/task-tracker/src/components/ui/Card.tsx
+- [X] T034 [P] Create Input component in /Users/rogercox/task-tracker/src/components/ui/Input.tsx with validation support
+- [X] T035 [P] Create Modal component in /Users/rogercox/task-tracker/src/components/ui/Modal.tsx
+- [X] T036 [P] Create Spinner component in /Users/rogercox/task-tracker/src/components/ui/Spinner.tsx for loading states
+- [X] T037 [P] Create Toast notification component in /Users/rogercox/task-tracker/src/components/ui/Toast.tsx
 
 ### Base Layout
 
-- [ ] T038 Create root layout in /Users/rogercox/task-tracker/app/layout.tsx with providers, fonts, and globals
-- [ ] T039 [P] Create Navigation component in /Users/rogercox/task-tracker/src/components/layout/Navigation.tsx with role-aware menu items
-- [ ] T040 [P] Create Header component in /Users/rogercox/task-tracker/src/components/layout/Header.tsx with user profile and logout
+- [X] T038 Create root layout in /Users/rogercox/task-tracker/app/layout.tsx with providers, fonts, and globals
+- [X] T039 [P] Create Navigation component in /Users/rogercox/task-tracker/src/components/layout/Navigation.tsx with role-aware menu items
+- [X] T040 [P] Create Header component in /Users/rogercox/task-tracker/src/components/layout/Header.tsx with user profile and logout
 
 **Checkpoint**: Foundation complete - authentication works, database migrated, Docker containers running, base components available
 
@@ -110,19 +110,19 @@
 
 ### Tests for User Story 5
 
-- [ ] T041 [P] [US5] Write contract tests for authentication endpoints in /Users/rogercox/task-tracker/tests/integration/auth-api.test.ts
-- [ ] T042 [P] [US5] Write unit tests for RBAC middleware in /Users/rogercox/task-tracker/tests/unit/rbac.test.ts
-- [ ] T043 [P] [US5] Write E2E tests for login flow in /Users/rogercox/task-tracker/tests/e2e/auth.spec.ts
+- [X] T041 [P] [US5] Write contract tests for authentication endpoints in /Users/rogercox/task-tracker/tests/integration/auth-api.test.ts
+- [X] T042 [P] [US5] Write unit tests for RBAC middleware in /Users/rogercox/task-tracker/tests/unit/rbac.test.ts
+- [X] T043 [P] [US5] Write E2E tests for login flow in /Users/rogercox/task-tracker/tests/e2e/auth.spec.ts
 
 ### Implementation for User Story 5
 
 - [X] T044 [US5] Implement NextAuth configuration with JWT session strategy in /Users/rogercox/task-tracker/app/api/auth/[...nextauth]/route.ts
-- [ ] T045 [P] [US5] Implement login page in /Users/rogercox/task-tracker/app/(auth)/login/page.tsx with username/password form
-- [ ] T046 [P] [US5] Create LoginForm component in /Users/rogercox/task-tracker/src/components/auth/LoginForm.tsx
-- [ ] T047 [P] [US5] Create RoleGuard component in /Users/rogercox/task-tracker/src/components/auth/RoleGuard.tsx for client-side route protection
-- [ ] T048 [P] [US5] Create useSession hook wrapper in /Users/rogercox/task-tracker/src/hooks/useSession.ts for accessing user session
+- [X] T045 [P] [US5] Implement login page in /Users/rogercox/task-tracker/app/(auth)/login/page.tsx with username/password form
+- [X] T046 [P] [US5] Create LoginForm component in /Users/rogercox/task-tracker/src/components/auth/LoginForm.tsx
+- [X] T047 [P] [US5] Create RoleGuard component in /Users/rogercox/task-tracker/src/components/auth/RoleGuard.tsx for client-side route protection
+- [X] T048 [P] [US5] Create useSession hook wrapper in /Users/rogercox/task-tracker/src/hooks/useSession.ts for accessing user session
 - [X] T049 [US5] Implement session persistence ("Remember Me") with 30-day maxAge in NextAuth config
-- [ ] T050 [US5] Test role-based access control across all routes - verify children cannot access /app/(dashboard)/parent/* routes
+- [X] T050 [US5] Test role-based access control across all routes - verify children cannot access /app/(dashboard)/parent/* routes
 
 **Checkpoint 1**: Authentication working - users can log in with correct credentials, roles enforced, sessions persist correctly
 
@@ -140,18 +140,18 @@
 
 ### Tests for User Story 1
 
-- [ ] T051 [P] [US1] Write contract tests for task endpoints in /Users/rogercox/task-tracker/tests/integration/tasks-api.test.ts
-- [ ] T052 [P] [US1] Write integration tests for task lifecycle workflow in /Users/rogercox/task-tracker/tests/integration/task-workflow.test.ts
-- [ ] T053 [P] [US1] Write E2E test for full user journey in /Users/rogercox/task-tracker/tests/e2e/child-tasks.spec.ts
+- [X] T051 [P] [US1] Write contract tests for task endpoints in /Users/rogercox/task-tracker/tests/integration/tasks-api.test.ts
+- [X] T052 [P] [US1] Write integration tests for task lifecycle workflow in /Users/rogercox/task-tracker/tests/integration/task-workflow.test.ts
+- [X] T053 [P] [US1] Write E2E test for full user journey in /Users/rogercox/task-tracker/tests/e2e/child-tasks.spec.ts
 
 ### Implementation for User Story 1
 
-- [ ] T054 [US1] Verify Task and TaskLog Prisma models from T011 are correct
-- [ ] T055 [P] [US1] Implement TaskService in /Users/rogercox/task-tracker/src/services/task.service.ts with CRUD and workflow methods
-- [ ] T056 [US1] Create POST /api/tasks endpoint in /Users/rogercox/task-tracker/app/api/tasks/route.ts for creating task suggestions (child) or tasks (parent)
-- [ ] T057 [US1] Create GET /api/tasks endpoint in /Users/rogercox/task-tracker/app/api/tasks/route.ts with role-based filtering
-- [ ] T058 [US1] Create PATCH /api/tasks/[id] endpoint in /Users/rogercox/task-tracker/app/api/tasks/[id]/route.ts for status transitions
-- [ ] T059 [US1] Create GET /api/tasks/[id] endpoint in /Users/rogercox/task-tracker/app/api/tasks/[id]/route.ts for task details
+- [X] T054 [US1] Verify Task and TaskLog Prisma models from T011 are correct
+- [X] T055 [P] [US1] Implement TaskService in /Users/rogercox/task-tracker/src/services/task.service.ts with CRUD and workflow methods
+- [X] T056 [US1] Create POST /api/tasks endpoint in /Users/rogercox/task-tracker/app/api/tasks/route.ts for creating task suggestions (child) or tasks (parent)
+- [X] T057 [US1] Create GET /api/tasks endpoint in /Users/rogercox/task-tracker/app/api/tasks/route.ts with role-based filtering
+- [X] T058 [US1] Create PATCH /api/tasks/[id] endpoint in /Users/rogercox/task-tracker/app/api/tasks/[id]/route.ts for status transitions
+- [X] T059 [US1] Create GET /api/tasks/[id] endpoint in /Users/rogercox/task-tracker/app/api/tasks/[id]/route.ts for task details
 - [ ] T060 [P] [US1] Create TaskSuggestionForm component in /Users/rogercox/task-tracker/src/components/tasks/TaskSuggestionForm.tsx
 - [ ] T061 [P] [US1] Create TaskList component in /Users/rogercox/task-tracker/src/components/tasks/TaskList.tsx with filtering
 - [ ] T062 [P] [US1] Create TaskCard component in /Users/rogercox/task-tracker/src/components/tasks/TaskCard.tsx with claim/complete buttons
