@@ -7,9 +7,6 @@ const nextConfig = {
   eslint: {
     dirs: ['app', 'src'],
   },
-  experimental: {
-    serverActions: true,
-  },
   output: 'standalone',
 };
 

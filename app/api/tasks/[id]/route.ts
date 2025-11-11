@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { UserRole } from '@prisma/client';
+import { getSession } from '@/lib/custom-auth';
+import { UserRole, TaskStatus } from '@prisma/client';
 import * as TaskService from '@/services/task.service';
+import { sendTaskCompletionEmail } from '@/services/email.service';
+import { getAllParents } from '@/models/user.model';
+import prisma from '@/lib/prisma';
 
 /**
  * GET /api/tasks/[id]
@@ -12,7 +15,7 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await auth();
+    const session = await getSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized', message: 'You must be logged in' }, { status: 401 });
@@ -54,7 +57,7 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await auth();
+    const session = await getSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized', message: 'You must be logged in' }, { status: 401 });
@@ -80,6 +83,28 @@ export async function PATCH(
       case 'complete':
         task = await TaskService.completeTask(params.id, session.user.id, notes);
         message = 'Task marked as complete and submitted for review';
+
+        // T066: Send email notification to parents when child completes task
+        try {
+          // Get task with assignee details
+          const taskWithAssignee = await prisma.task.findUnique({
+            where: { id: params.id },
+            include: { assignedTo: true },
+          });
+
+          if (taskWithAssignee && taskWithAssignee.status === TaskStatus.PENDING_REVIEW) {
+            // Get all parents to notify
+            const parents = await getAllParents();
+
+            if (parents.length > 0) {
+              // Send notification emails asynchronously
+              await sendTaskCompletionEmail(taskWithAssignee as any, parents);
+            }
+          }
+        } catch (emailError) {
+          // Log email error but don't fail the request
+          console.error('Failed to send task completion email:', emailError);
+        }
         break;
 
       case 'approve':
@@ -203,7 +228,7 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await auth();
+    const session = await getSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized', message: 'You must be logged in' }, { status: 401 });

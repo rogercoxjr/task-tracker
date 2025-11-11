@@ -152,14 +152,14 @@
 - [X] T057 [US1] Create GET /api/tasks endpoint in /Users/rogercox/task-tracker/app/api/tasks/route.ts with role-based filtering
 - [X] T058 [US1] Create PATCH /api/tasks/[id] endpoint in /Users/rogercox/task-tracker/app/api/tasks/[id]/route.ts for status transitions
 - [X] T059 [US1] Create GET /api/tasks/[id] endpoint in /Users/rogercox/task-tracker/app/api/tasks/[id]/route.ts for task details
-- [ ] T060 [P] [US1] Create TaskSuggestionForm component in /Users/rogercox/task-tracker/src/components/tasks/TaskSuggestionForm.tsx
-- [ ] T061 [P] [US1] Create TaskList component in /Users/rogercox/task-tracker/src/components/tasks/TaskList.tsx with filtering
-- [ ] T062 [P] [US1] Create TaskCard component in /Users/rogercox/task-tracker/src/components/tasks/TaskCard.tsx with claim/complete buttons
-- [ ] T063 [P] [US1] Create TaskStatusBadge component in /Users/rogercox/task-tracker/src/components/tasks/TaskStatusBadge.tsx
-- [ ] T064 [US1] Create child task dashboard page in /Users/rogercox/task-tracker/app/(dashboard)/child/tasks/page.tsx
-- [ ] T065 [US1] Integrate email notifications into task suggestion flow - send notification to all parents when child suggests task
-- [ ] T066 [US1] Integrate email notifications into task completion flow - send notification to parents when child marks task complete
-- [ ] T067 [US1] Test task suggestion and completion workflow end-to-end
+- [X] T060 [P] [US1] Create TaskSuggestionForm component in /Users/rogercox/task-tracker/src/components/tasks/TaskSuggestionForm.tsx
+- [X] T061 [P] [US1] Create TaskList component in /Users/rogercox/task-tracker/src/components/tasks/TaskList.tsx with filtering
+- [X] T062 [P] [US1] Create TaskCard component in /Users/rogercox/task-tracker/src/components/tasks/TaskCard.tsx with claim/complete buttons
+- [X] T063 [P] [US1] Create TaskStatusBadge component in /Users/rogercox/task-tracker/src/components/tasks/TaskStatusBadge.tsx
+- [X] T064 [US1] Create child task dashboard page in /Users/rogercox/task-tracker/app/(dashboard)/child/tasks/page.tsx
+- [X] T065 [US1] Integrate email notifications into task suggestion flow - send notification to all parents when child suggests task
+- [X] T066 [US1] Integrate email notifications into task completion flow - send notification to parents when child marks task complete
+- [X] T067 [US1] Test task suggestion and completion workflow end-to-end
 
 **Checkpoint 2**: Children can suggest tasks, parents receive email notifications, parents can approve/reject, children can claim and complete tasks, basic point award works
 

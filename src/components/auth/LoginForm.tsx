@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -51,30 +50,41 @@ export const LoginForm: React.FC = () => {
     setErrors({});
 
     try {
-      const result = await signIn('credentials', {
-        username,
-        password,
-        redirect: false,
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username,
+          password,
+        }),
       });
 
-      if (result?.error) {
+      const data = await response.json();
+
+      if (!response.ok) {
         setErrors({
-          general: 'Invalid username or password',
+          general: data.error || 'Invalid username or password',
         });
         addToast({
           type: 'error',
           title: 'Login failed',
-          message: 'Invalid username or password',
+          message: data.error || 'Invalid username or password',
         });
-      } else if (result?.ok) {
+      } else {
         addToast({
           type: 'success',
           title: 'Login successful',
           message: `Welcome back, ${username}!`,
         });
 
-        // Redirect based on user role (will be handled by middleware)
-        router.push(callbackUrl);
+        // Redirect based on user role
+        if (data.user.role === 'PARENT') {
+          router.push('/parent/dashboard');
+        } else {
+          router.push('/child/dashboard');
+        }
         router.refresh();
       }
     } catch (error) {

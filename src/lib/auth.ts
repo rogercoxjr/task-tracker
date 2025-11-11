@@ -1,4 +1,5 @@
-import NextAuth, { NextAuthConfig } from 'next-auth';
+import { NextAuthOptions, Session, User } from 'next-auth';
+import { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { verifyPassword } from '@/models/user.model';
 
@@ -25,14 +26,15 @@ declare module 'next-auth/jwt' {
   interface JWT {
     id: string;
     username: string;
+    email: string;
     role: 'PARENT' | 'CHILD';
   }
 }
 
-export const authConfig: NextAuthConfig = {
+export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
-      name: 'Credentials',
+      name: 'credentials',
       credentials: {
         username: { label: 'Username', type: 'text' },
         password: { label: 'Password', type: 'password' },
@@ -43,20 +45,22 @@ export const authConfig: NextAuthConfig = {
         }
 
         const user = await verifyPassword(
-          credentials.username as string,
-          credentials.password as string
+          credentials.username,
+          credentials.password
         );
 
         if (!user) {
           return null;
         }
 
+        // Return user with all required fields
         return {
           id: user.id,
-          username: user.username,
           email: user.email,
+          name: user.username, // NextAuth expects 'name' field
+          username: user.username,
           role: user.role,
-        };
+        } as any;
       },
     }),
   ],
@@ -66,17 +70,21 @@ export const authConfig: NextAuthConfig = {
   },
   callbacks: {
     async jwt({ token, user }) {
+      // On signin, add custom fields to token
       if (user) {
         token.id = user.id;
-        token.username = user.username;
-        token.role = user.role;
+        token.username = (user as any).username;
+        token.email = user.email || '';
+        token.role = (user as any).role;
       }
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
+      // Add custom fields to session from token
+      if (session?.user) {
         session.user.id = token.id as string;
         session.user.username = token.username as string;
+        session.user.email = token.email as string;
         session.user.role = token.role as 'PARENT' | 'CHILD';
       }
       return session;
@@ -84,10 +92,7 @@ export const authConfig: NextAuthConfig = {
   },
   pages: {
     signIn: '/login',
-    error: '/login',
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
   debug: process.env.NODE_ENV === 'development',
 };
-
-export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);

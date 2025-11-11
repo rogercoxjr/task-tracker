@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { TaskStatus } from '@prisma/client';
+import { getSession } from '@/lib/custom-auth';
+import { TaskStatus, UserRole } from '@prisma/client';
 import * as TaskService from '@/services/task.service';
+import { sendTaskSuggestionEmail } from '@/services/email.service';
+import { getAllParents } from '@/models/user.model';
+import prisma from '@/lib/prisma';
 
 /**
  * GET /api/tasks
@@ -9,7 +12,7 @@ import * as TaskService from '@/services/task.service';
  */
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await getSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized', message: 'You must be logged in' }, { status: 401 });
@@ -71,7 +74,7 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await getSession();
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized', message: 'You must be logged in' }, { status: 401 });
@@ -90,6 +93,30 @@ export async function POST(request: NextRequest) {
     };
 
     const task = await TaskService.createTask(input, session.user.id, session.user.role);
+
+    // T065: Send email notification if child suggests task
+    if (session.user.role === UserRole.CHILD && task.status === TaskStatus.SUGGESTED) {
+      try {
+        // Get task with creator details
+        const taskWithCreator = await prisma.task.findUnique({
+          where: { id: task.id },
+          include: { createdBy: true },
+        });
+
+        if (taskWithCreator) {
+          // Get all parents to notify
+          const parents = await getAllParents();
+
+          if (parents.length > 0) {
+            // Send notification emails asynchronously
+            await sendTaskSuggestionEmail(taskWithCreator as any, parents);
+          }
+        }
+      } catch (emailError) {
+        // Log email error but don't fail the request
+        console.error('Failed to send task suggestion email:', emailError);
+      }
+    }
 
     const message =
       session.user.role === 'CHILD'

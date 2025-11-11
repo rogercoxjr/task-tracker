@@ -1,50 +1,59 @@
-import { auth } from '@/lib/auth';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { verifyToken } from './lib/jwt';
 
-export default auth((req) => {
-  const token = req.auth;
-  const path = req.nextUrl.pathname;
+export function middleware(request: NextRequest) {
+  // Get the pathname of the request
+  const path = request.nextUrl.pathname;
 
-  // Allow public routes without authentication
-  if (path === '/' || path.startsWith('/login') || path.startsWith('/components-demo') || path.startsWith('/test-dashboard')) {
-    return NextResponse.next();
-  }
+  // Define protected paths
+  const isProtectedPath =
+    path.startsWith('/dashboard') ||
+    path.startsWith('/parent') ||
+    path.startsWith('/child') ||
+    (path.startsWith('/api') && !path.startsWith('/api/auth'));
 
-  // Require authentication for all other routes
-  if (!token) {
-    return NextResponse.redirect(new URL('/login', req.url));
-  }
+  // Check if the path is protected
+  if (isProtectedPath) {
+    const token = request.cookies.get('auth-token')?.value;
 
-  // Role-based access control
-  const role = token.user?.role;
+    if (!token) {
+      // No token, redirect to login
+      const url = new URL('/login', request.url);
+      url.searchParams.set('callbackUrl', path);
+      return NextResponse.redirect(url);
+    }
 
-  // Parent-only routes
-  if (path.startsWith('/parent')) {
-    if (role !== 'PARENT') {
-      return NextResponse.redirect(new URL('/child', req.url));
+    const payload = verifyToken(token);
+
+    if (!payload) {
+      // Invalid token, redirect to login
+      const url = new URL('/login', request.url);
+      url.searchParams.set('callbackUrl', path);
+      return NextResponse.redirect(url);
+    }
+
+    // Check role-based access
+    if (path.startsWith('/parent') && payload.role !== 'PARENT') {
+      return NextResponse.redirect(new URL('/child/dashboard', request.url));
+    }
+
+    if (path.startsWith('/child') && payload.role !== 'CHILD') {
+      return NextResponse.redirect(new URL('/parent/dashboard', request.url));
     }
   }
 
-  // Child-only routes
-  if (path.startsWith('/child')) {
-    if (role !== 'CHILD') {
-      return NextResponse.redirect(new URL('/parent', req.url));
-    }
-  }
-
+  // Allow the request to continue
   return NextResponse.next();
-});
+}
 
+// Specify which routes should be checked by middleware
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public folder
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico|public).*)',
+    // Protect dashboard routes for both parents and children
+    '/dashboard/:path*',
+    '/parent/:path*',
+    '/child/:path*',
+    // Protect API routes except auth
+    '/api/((?!auth).*)',
   ],
 };
